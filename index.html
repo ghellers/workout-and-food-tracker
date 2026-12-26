@@ -38,7 +38,7 @@ button,input,select{min-height:44px}.set button,.set select,.set input{min-heigh
 const $=id=>document.getElementById(id),KEY='recomp.v1';
 const MUS=['Chest','Back','Shoulders','Biceps','Triceps','Quads','Hamstrings','Glutes','Calves','Core'];
 const rt=(name,s)=>({name,ex:s.split(';').map(x=>{const[n,m]=x.split(',');return{n,m,s:3}})});
-const DEF={set:{key:'',model:'gemini-flash-latest',unit:'kg',cal:2200,pro:160,bar:20,rest:90},body:{},food:[],logs:[],active:null,routines:[
+const DEF={set:{key:'',model:'gemini-3.5-flash-lite',unit:'kg',cal:2200,pro:160,bar:20,rest:90},body:{},food:[],logs:[],active:null,routines:[
 rt('Push','Bench Press,Chest;Overhead Press,Shoulders;Incline Dumbbell Press,Chest;Triceps Pushdown,Triceps'),
 rt('Pull','Deadlift,Back;Lat Pulldown,Back;Barbell Row,Back;Dumbbell Curl,Biceps'),
 rt('Legs','Squat,Quads;Romanian Deadlift,Hamstrings;Leg Press,Quads;Calf Raise,Calves'),
@@ -118,7 +118,7 @@ function saveR(i){const name=$('rn').value.trim(),lines=$('rx').value.split('\n'
 
 async function scan(inp){const file=inp.files[0];inp.value='';if(!file)return;if(!D.set.key)return toast('Add your Gemini API key in Settings.');const msg=$('msg');msg.textContent='Analyzing photo…';
 try{const url=URL.createObjectURL(file),img=new Image();img.src=url;await img.decode();const k=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(D.set.model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':D.set.key},body:JSON.stringify({contents:[{parts:[{text:'Estimate the whole meal in this photo. Reply with strict JSON only: {"calories":number,"protein":number,"carbs":number,"fats":number,"summary":string}. Macros in grams.'},{inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',.7).split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json'}})});
+const res=await gem({contents:[{parts:[{text:'Estimate the whole meal in this photo. Reply with strict JSON only: {"calories":number,"protein":number,"carbs":number,"fats":number,"summary":string}. Macros in grams.'},{inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',.7).split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json'}});
 const j=await res.json();if(!res.ok)throw Error(j.error?.message||res.status);const o=JSON.parse(j.candidates[0].content.parts.map(p=>p.text||'').join('').replace(/```json|```/g,''));
 if(!$('fs'))return;$('fs').value=o.summary||'';['calories','protein','carbs','fats'].forEach((n,i)=>$('f_'+['cal','pro','c','f'][i]).value=Math.round(+o[n]||0));msg.textContent='Estimate ready. Edit if needed, then log it.'}catch(e){msg.textContent='Scan failed: '+e.message}}
 function logFood(){const g=k=>+num($('f_'+k).value)||0,f={d:day(),s:$('fs').value.trim()||'Meal',cal:g('cal'),pro:g('pro'),c:g('c'),f:g('f')};if(!f.cal&&!f.pro)return toast('Enter calories or protein.');D.food.push(f);save();render()}
@@ -190,7 +190,7 @@ const tpl=i=>startList(TPL[i][0],TPL[i][1].split(';').map(n=>mk({n,m:LIB[n].m,s:
 async function coach(){if(!D.set.key)return toast('Add your Gemini API key in Settings.');if(busy)return;busy=true;render();
 try{const hist=D.logs.filter(l=>l.d>day(-28)).map(l=>({date:l.d,ex:l.ex.map(e=>({n:e.n,m:e.m,sets:e.sets.filter(s=>s.t!='W').map(s=>[s.w||0,s.r,s.rir])}))}));
 const text=`You are a strength coach for body recomposition. Today ${day()}. Weight unit ${U()}. Sets are [weight,reps,RIR]; weight 0 means bodyweight. Based on the history, suggest the next workout. Prefer calisthenics and home dumbbells unless history shows gym lifts. Choose exercise names only from: ${Object.keys(LIB).join(', ')}. Reply with JSON only: {"summary":string,"exercises":[{"name":string,"sets":number,"reps":string,"why":string}]} (4-6 exercises). History: ${JSON.stringify(hist)}`;
-const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(D.set.model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':D.set.key},body:JSON.stringify({contents:[{parts:[{text}]}],generationConfig:{responseMimeType:'application/json'}})});
+const res=await gem({contents:[{parts:[{text}]}],generationConfig:{responseMimeType:'application/json'}});
 const j=await res.json();if(!res.ok)throw Error(j.error?.message||res.status);const o=JSON.parse(j.candidates[0].content.parts.map(p=>p.text||'').join(''));const ex=o.exercises.filter(x=>LIB[x.name]);if(!ex.length)throw Error('No usable suggestions, try again.');D.coach={d:day(),summary:o.summary,ex};save()}catch(e){toast('Coach failed: '+e.message)}busy=false;render()}
 const useCoach=()=>startList('Coach workout',D.coach.ex.map(x=>mk({n:x.name,m:LIB[x.name].m,s:Math.min(6,+x.sets||3)})));
 const coachView=()=>{const c=D.coach;return`<div class="c"><p class="m">Gemini reads your last 28 days of workouts and suggests what to train next. That history is sent to Google.</p><button class="w p" onclick="coach()">${busy?'Thinking…':'Suggest my next workout'}</button></div>${c?`<div class="c"><p class="m">From ${esc(c.d)}</p><p>${esc(c.summary)}</p>${c.ex.map(x=>`<button class="w" style="text-align:left" onclick="guide('${x.name}')">${x.name}: ${+x.sets||3} × ${esc(x.reps)}<br><span class="m">${esc(x.why)}</span></button>`).join('')}<button class="w p" onclick="useCoach()">Start this workout</button></div>`:''}`};
@@ -213,6 +213,17 @@ if(!x){box.innerHTML='<p class="m">No photo for this one yet. Use the video link
 box.innerHTML=x.images.slice(0,2).map((src,i)=>`<img src="${DB}exercises/${src}" alt="${n}, position ${i+1}" style="grid-area:1/1;width:100%;border-radius:12px;opacity:${i?0:1};transition:opacity .3s">`).join('')+`<p class="m">Shown: ${esc(x.name)}. Alternates start and end positions.</p>`;
 let f=0;flip=setInterval(()=>{const im=box.querySelectorAll('img');if(!box.isConnected||im.length<2)return clearInterval(flip);f=1-f;im[1].style.opacity=f},1100)
 }catch(e){if(box)box.innerHTML='<p class="m">Photos need an internet connection. Try again on the live site.</p>'}}
+/* One Gemini caller: 30s limit per model, then try the next free one */
+async function gem(body){const list=[...new Set([D.set.model,'gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3.8-flash'].filter(m=>m&&m!='gemini-flash-latest'))];let why='No response';
+for(const m of list){const stop=new AbortController(),t=setTimeout(()=>stop.abort(),30000),s=$('msg');if(s)s.textContent='Analyzing with '+m+'…';
+try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{method:'POST',signal:stop.signal,headers:{'Content-Type':'application/json','x-goog-api-key':D.set.key},body:JSON.stringify(body)});
+const j=await r.json();if(r.ok)return{ok:true,status:r.status,model:m,json:async()=>j};why=r.status+': '+(j.error?.message||'request failed');if(![404,429,500,503].includes(r.status))break}
+catch(e){why=e.name=='AbortError'?'Timed out after 30 seconds':'Could not reach Google ('+e.message+')'}finally{clearTimeout(t)}}
+throw Error(why)}
+async function testKey(){if(!D.set.key)return toast('Paste your API key first.');const o=$('test');o.textContent='Testing…';
+try{const r=await gem({contents:[{parts:[{text:'Reply OK'}]}]});o.textContent='✅ Key works, using '+r.model}catch(e){o.textContent='❌ '+e.message}}
+const baseSet=V.settings;
+V.settings=()=>baseSet()+'<div class="c"><button class="w p" onclick="testKey()">Test API key</button><p id="test" class="m" role="status"></p></div>';
 (()=>{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#0b1324';x.fillRect(0,0,180,180);x.font='100px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('🏋️',90,96);const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL();document.head.append(l)})();
 render();
 </script></body></html>
