@@ -31,6 +31,10 @@ nav button{flex:1;background:none;font-size:11px;color:#94a3b8;padding:8px 0}nav
 canvas{max-width:100%}
 button,input,select{min-height:44px}.set button,.set select,.set input{min-height:40px}button:active{opacity:.6}li{margin-bottom:6px}
 #toast{display:none;position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:12px;right:12px;background:#f1f5f9;color:#0b1324;border-radius:12px;padding:12px;z-index:20}
+body{background:#000;font-family:-apple-system,system-ui,sans-serif}h1{font-size:34px;letter-spacing:-.5px}
+.c{background:#1c1c1e;border:.5px solid #38383a;border-radius:20px;padding:16px}input,select,textarea{background:#2c2c2e;border-color:#3a3a3c}
+button,.btn{background:#2c2c2e;border-radius:14px}.p{background:#0a84ff;color:#fff}.btn.p{color:#fff!important}.bar{background:#2c2c2e}.bar i{background:#0a84ff}
+nav{background:#161618ee;border-color:#38383a}nav button{background:none}nav svg{display:block;margin:0 auto 2px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}nav .on{color:#0a84ff}
 </style></head><body>
 <main id="app"></main>
 <div id="toast" role="status"></div><div id="timer"></div><div id="sheet"></div><nav id="nav"></nav>
@@ -46,7 +50,8 @@ rt('Upper','Bench Press,Chest;Barbell Row,Back;Overhead Press,Shoulders;Dumbbell
 rt('Lower','Squat,Quads;Hip Thrust,Glutes;Leg Curl,Hamstrings;Cable Crunch,Core')]};
 let D=JSON.parse(JSON.stringify(DEF)),tab='today',charts=[],sel='',end=0,tick,audio;
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)D={...D,...s,set:{...D.set,...s.set}}}catch(e){toast('Saved data could not be read.')}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Could not save: storage is full or blocked.')}};
+let save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Could not save: storage is full or blocked.')}};
+const legacySave=save;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const day=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.toLocaleDateString('en-CA')};
 const U=()=>D.set.unit,L=()=>U()=='kg'?'cm':'in',r1=x=>Math.round(x*10)/10,num=v=>v===''?'':Math.max(0,+v||0);
@@ -64,29 +69,29 @@ const V={
 today(){const w=trend('w').pop(),wa=trend('waist').pop(),a=avg(7),t=totals(day()),x=tdee(),b=D.body[day()]||{};
 return`<h1>Today</h1><div class="g">${stat('Trend weight ('+U()+')',w?r1(w.t):'–')}${stat('Scale weight',w?w.v:'–')}${stat('Waist ('+L()+')',wa?wa.v:'–')}${stat('7-day avg protein',a.pro+' g')}${stat('7-day avg kcal',a.cal||'–')}${stat('Estimated TDEE',x||'–')}</div><br>
 <div class="c">${x?`Maintenance is about <b>${x}</b> kcal. For a slight deficit, eat <b>${x-300}</b> kcal.<button class="w p" style="margin-top:10px" onclick="D.set.cal=${x-300};save();render()">Use as my target</button>`:'<span class="m">TDEE needs food logged on 10 of the last 14 days (log full days) and weigh-ins at least 7 days apart.</span>'}</div>
-<div class="c">${prog('Calories',t.cal,D.set.cal,'kcal')}${prog('Protein',t.pro,D.set.pro,'g')}</div>
-<div class="c"><h3>Log body metrics</h3><div class="f"><input id="bw" type="number" inputmode="decimal" placeholder="Weight ${U()}" value="${b.w||''}"><input id="bwa" type="number" inputmode="decimal" placeholder="Waist ${L()}" value="${b.waist||''}"><button class="x p" onclick="D.body[day()]={w:num($('bw').value),waist:num($('bwa').value)};save();render()">Save</button></div></div>`},
 
-workout(){const a=D.active;if(!a)return`<h1>Workout</h1><button class="w p" onclick="start()">Start empty workout</button>
+<div class="c"><h3>Log body metrics</h3><div class="f"><input id="bw" type="number" inputmode="decimal" placeholder="Weight ${U()}" value="${b.w||''}"><input id="bwa" type="number" inputmode="decimal" placeholder="Waist ${L()}" value="${b.waist||''}"><button class="x p" onclick="D.body[day()]={...D.body[day()],w:num($('bw').value),waist:num($('bwa').value)};save();render()">Save</button></div></div>`},
+
+workout(){const a=D.active;if(!a)return`<h1>Train</h1><button class="w p" onclick="start()">Start empty workout</button>
 ${D.routines.map((r,i)=>`<div class="c"><h3>${esc(r.name)}</h3><p class="m">${r.ex.map(e=>esc(e.n)).join(', ')}</p><div class="f"><button class="p" onclick="start(${i})">Start</button><button class="x" onclick="editR(${i})">Edit</button></div></div>`).join('')}
 <button class="w" onclick="editR(-1)">New routine</button><button class="w" onclick="plates()">Plate calculator</button>
-<h3>History</h3>${D.logs.slice().reverse().slice(0,20).map(l=>`<div class="c f"><span>${esc(l.name)}<br><span class="m">${l.d}, ${l.ex.reduce((s,e)=>s+e.sets.length,0)} sets</span></span><button class="x" onclick="if(confirm('Delete workout?')){D.logs=D.logs.filter(q=>q.id!=${l.id});save();render()}">🗑</button></div>`).join('')||'<p class="m">Finished workouts appear here.</p>'}`;
+<h3>History</h3>${D.logs.slice().reverse().slice(0,20).map(l=>`<div class="c f"><span>${esc(l.name)}<br><span class="m">${l.d}, ${l.ex.reduce((s,e)=>s+e.sets.length,0)} sets</span></span><button class="x" onclick="if(confirm('Delete workout?')){D.logs=D.logs.filter(q=>q.id!=${l.id});save();render()}">Delete</button></div>`).join('')||'<p class="m">Finished workouts appear here.</p>'}`;
 return`<h1>${esc(a.name)}</h1><button class="w" onclick="plates()">Plate calculator</button>${a.ex.map((e,i)=>card(e,i)).join('')}
 <button class="w" onclick="picker()">＋ Add exercise</button>
 <button class="w p" onclick="finish()">Finish workout</button><button class="w" onclick="if(confirm('Discard this workout?')){D.active=null;stopT();save();render()}">Discard</button>`},
 
-food(){const t=totals(day());return`<h1>Nutrition</h1><div class="c"><div class="n">${Math.round(t.cal)} kcal</div><div class="m">Protein ${Math.round(t.pro)} g, carbs ${Math.round(t.c)} g, fat ${Math.round(t.f)} g</div></div>
-<label class="btn w p" style="color:#06213a">📷 Snap food photo<input type="file" accept="image/*" capture="environment" hidden onchange="scan(this)"></label><p id="msg" class="m">Photos are sent to Google Gemini for analysis. Check the estimate before logging.</p>
+food(){const t=totals(day());return`<h1>Fuel</h1><div class="c"><div class="n">${Math.round(t.cal)} kcal</div><div class="m">Protein ${Math.round(t.pro)} g, carbs ${Math.round(t.c)} g, fat ${Math.round(t.f)} g</div></div>
+<label class="btn w p" style="color:#06213a">Snap food photo<input type="file" accept="image/*" capture="environment" hidden onchange="scan(this)"></label><p id="msg" class="m">Photos are sent to Google Gemini for analysis. Check the estimate before logging.</p>
 <div class="c"><label>Meal<input id="fs"></label><div class="g">${[['cal','Calories'],['pro','Protein g'],['c','Carbs g'],['f','Fat g']].map(([k,n])=>`<label>${n}<input id="f_${k}" type="number" inputmode="decimal"></label>`).join('')}</div><button class="w p" onclick="logFood()">Log meal</button><button class="w" onclick="repeat()">Quick repeat yesterday's meals</button></div>
-${D.food.map((f,i)=>f.d!=day()?'':`<div class="c f"><span>${esc(f.s)}<br><span class="m">${f.cal} kcal, ${f.pro} g protein</span></span><button class="x" onclick="D.food.splice(${i},1);save();render()">🗑</button></div>`).join('')}`},
+${D.food.map((f,i)=>f.d!=day()?'':`<div class="c f">${thumb(f)}<span>${esc(f.s)}<br><span class="m">${f.cal} kcal, ${f.pro} g protein</span></span><button class="x" onclick="D.food.splice(${i},1);save();render()">Delete</button></div>`).join('')}`},
 
 progress(){const n=names(true);if(!n.includes(sel))sel=n[0]||'';return`<h1>Progress</h1><div class="c"><h3>Weight and waist</h3><canvas id="c1"></canvas></div><div class="c"><h3>Strength: 1RM (${U()}), or reps if bodyweight</h3><select onchange="sel=this.value;render()">${opts(n,sel)}</select><canvas id="c2"></canvas></div><div class="c"><h3>Sets per muscle, last 7 days</h3><canvas id="c3" height="260"></canvas></div>`},
 
 settings(){const s=D.set,f=(k,n,t='number')=>`<label>${n}<input type="${t}" value="${esc(s[k])}" onchange="D.set.${k}=${t=='number'?'num(this.value)':'this.value.trim()'};save()"></label>`;
-return`<h1>Settings</h1><div class="c">${f('key','Gemini API key','password')}${f('model','Gemini model','text')}<label>Units<select onchange="units(this.value)"><option value="kg">kg / cm</option><option value="lb" ${U()=='lb'?'selected':''}>lbs / in</option></select></label>${f('cal','Daily calories')}${f('pro','Daily protein (g)')}${f('bar','Bar weight ('+U()+')')}</div>
+return`<h1>Settings</h1><div class="c">${f('key','Gemini API key','password')}<label>Gemini model<select onchange="D.set.model=this.value;save()">${opts(['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'],D.set.model)}</select></label><label>Units<select onchange="units(this.value)"><option value="kg">kg / cm</option><option value="lb" ${U()=='lb'?'selected':''}>lbs / in</option></select></label>${f('cal','Daily calories')}${f('pro','Daily protein (g)')}${f('carb','Daily carbs (g)')}${f('fat','Daily fat (g)')}${f('bar','Bar weight ('+U()+')')}</div>
 <div class="c"><button class="w p" onclick="backup()">Export JSON backup</button><label class="btn w">Import JSON backup<input type="file" accept=".json,application/json" hidden onchange="restore(this)"></label><p class="m">Data stays on this device. Backups leave out your API key.</p></div>`}};
 
-function render(){charts.forEach(c=>c.destroy());charts=[];$('app').innerHTML=V[tab]();$('nav').innerHTML=[['today','🏠','Today'],['workout','🏋️','Workout'],['food','🍽️','Nutrition'],['progress','📈','Progress'],['settings','⚙️','Settings']].map(([k,i,n])=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';render();scrollTo(0,0)"><b>${i}</b>${n}</button>`).join('');if(tab=='progress')draw()}
+function render(){charts.forEach(c=>c.destroy());charts=[];$('app').innerHTML=V[tab]();$('nav').innerHTML=[['today','Today'],['workout','Train'],['food','Fuel'],['progress','Progress'],['coach','Coach']].map(([k,n])=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';render();scrollTo(0,0)"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}</button>`).join('');if(tab=='progress')draw()}
 
 const names=logged=>[...new Set([...(logged?[]:D.routines.flatMap(r=>r.ex)),...D.logs.flatMap(l=>l.ex)].map(e=>e.n))];
 const last=n=>{for(let i=D.logs.length;i--;){const e=D.logs[i].ex.find(e=>e.n==n);if(e)return e}};
@@ -100,7 +105,7 @@ function card(e,i){const p=last(e.n);let best=Math.max(0,...D.logs.flatMap(l=>l.
 return`<div class="c"><div class="f"><h3>${esc(e.n)}</h3>${LIB[e.n]?`<button class="x" onclick="guide('${e.n}')">ⓘ Form</button>`:''}<button class="x" onclick="D.active.ex.splice(${i},1);save();render()">✕</button></div><p class="m">${p?suggest(p):'First time: pick a weight you can control.'}</p><div class="set m"><span>Type</span><span>Previous</span><span>${U()}</span><span>Reps</span><span>RIR</span><span>✓</span></div>${e.sets.map((s,j)=>{const q=p&&p.sets[j],v=e1(s),pr=s.done&&s.t!='W'&&best&&v>best;if(s.done&&s.t!='W'&&best)best=Math.max(best,v);
 const h=k=>`onchange="D.active.ex[${i}].sets[${j}].${k}=${k=='t'?'this.value':'num(this.value)'};save();render()"`;
 return`<div class="set ${s.done?'d':''}"><select aria-label="Set type" ${h('t')}>${opts(['N','W','D','F'],s.t)}</select><span class="m">${q?q.w+'×'+q.r:'–'}</span><input type="number" inputmode="decimal" value="${s.w}" placeholder="${q?q.w:''}" ${h('w')}><input type="number" inputmode="numeric" value="${s.r}" placeholder="${q?q.r:''}" ${h('r')}><select aria-label="RIR" ${h('rir')}><option value="">–</option>${opts([0,1,2,3,4],s.rir===''?'x':s.rir)}</select><button style="padding:8px" onclick="check(${i},${j})">✓</button></div>${v&&s.done?`<div class="m">e1RM ${r1(v)} ${pr?'<span class="pr">NEW PR</span>':''}</div>`:''}`}).join('')}<button class="w" onclick="D.active.ex[${i}].sets.push(blank());save();render()">Add set</button></div>`}
-function check(i,j){const e=D.active.ex[i],s=e.sets[j],q=last(e.n)?.sets[j];if(!s.done){if(s.w===''&&q)s.w=q.w;if(s.r===''&&q)s.r=q.r;if(s.r===''||s.r==0)return toast('Enter reps first.');s.done=true;rest(D.set.rest)}else s.done=false;save();render()}
+function check(i,j){const e=D.active.ex[i],s=e.sets[j],q=last(e.n)?.sets[j];if(!s.done){if(s.w===''&&q)s.w=q.w;if(s.r===''&&q)s.r=q.r;if(s.r===''||s.r==0)return toast('Enter reps first.');s.done=true;if(!(e.ss&&D.active.ex[i+1]))rest(D.set.rest)}else s.done=false;save();render()}
 function finish(){const a=D.active,ex=a.ex.map(e=>({...e,sets:e.sets.filter(s=>s.done)})).filter(e=>e.sets.length);if(!ex.length)return toast('Check off at least one set.');D.logs.push({id:Date.now(),d:day(),name:a.name,ex});D.active=null;stopT();
 if(confirm('Workout saved. Also save it as a new routine?')){const n=prompt('Routine name',a.name);if(n)D.routines.push({name:n,ex:ex.map(e=>({n:e.n,m:e.m,s:e.sets.length}))})}save();render()}
 
@@ -110,7 +115,7 @@ function stopT(){clearInterval(tick);$('timer').style.display='none'}
 function beep(){try{const o=audio.createOscillator();o.connect(audio.destination);o.frequency.value=880;o.start();o.stop(audio.currentTime+.4)}catch(e){}}
 
 const sheet=h=>{$('sheet').innerHTML=`<div class="c" style="max-width:500px;margin:auto">${h}<button class="w" onclick="shut()">Close</button></div>`;$('sheet').style.display='block'};
-const shut=()=>$('sheet').style.display='none';
+let shut=()=>$('sheet').style.display='none';
 function plates(){sheet(`<h3>Plate calculator</h3><label>Target total (${U()})<input type="number" inputmode="decimal" oninput="calc(+this.value)"></label><p id="pl" class="n" style="font-size:20px"></p>`)}
 function calc(t){let side=(t-D.set.bar)/2,out=[];if(side<0)return $('pl').textContent=t?'Below bar weight':'';for(const p of U()=='kg'?[25,20,15,10,5,2.5,1.25]:[45,35,25,10,5,2.5])while(side>=p-1e-6){out.push(p);side-=p}$('pl').textContent='Per side: '+(out.join(' + ')||'empty bar')+(side>.01?` (${r1(side*2)} ${U()} short)`:'')}
 function editR(i){const r=D.routines[i]||{name:'',ex:[]};sheet(`<h3>Routine</h3><label>Name<input id="rn" value="${esc(r.name)}"></label><label>One exercise per line: name, muscle, sets<textarea id="rx" rows="8">${esc(r.ex.map(e=>`${e.n}, ${e.m}, ${e.s}`).join('\n'))}</textarea></label><p class="m">Muscles: ${MUS.join(', ')}</p><button class="w p" onclick="saveR(${i})">Save routine</button>${i<0?'':`<button class="w" onclick="if(confirm('Delete routine?')){D.routines.splice(${i},1);save();shut();render()}">Delete routine</button>`}`)}
@@ -175,7 +180,7 @@ Lat Pulldown|Back|Biceps|G|Chest up;Pull bar to upper chest;Return slowly|Leanin
 const TPL=[['Calisthenics Push','Push-Up;Pike Push-Up;Bench Dip;Plank'],['Calisthenics Pull','Pull-Up;Inverted Row;Chin-Up;Hanging Knee Raise'],['Calisthenics Legs & Core','Bodyweight Squat;Reverse Lunge;Glute Bridge;Calf Raise;Dead Bug'],['Dumbbell Upper','Dumbbell Floor Press;One-Arm Dumbbell Row;Dumbbell Shoulder Press;Lateral Raise;Dumbbell Curl;Overhead Triceps Extension'],['Dumbbell Lower','Goblet Squat;Dumbbell Romanian Deadlift;Bulgarian Split Squat;Calf Raise'],['Home Full Body','Goblet Squat;Push-Up;One-Arm Dumbbell Row;Glute Bridge;Plank']];
 let sub='start',kit='',busy=false;
 const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',3000)};
-function map(e){const c=m=>e.m==m?'#38bdf8':e.a.includes(m)?'#1d5f86':'#334155';
+function map(e,col){const c=col||(m=>e.m==m?'#38bdf8':e.a.includes(m)?'#1d5f86':'#334155');
 const P=(m,x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${c(m)}"/>`,both=(m,x,y,w,h,o)=>P(m,o+x,y,w,h)+P(m,o+80-x-w,y,w,h);
 const body=o=>`<circle cx="${o+40}" cy="14" r="11" fill="#475569"/>`+both('Shoulders',12,28,16,15,o);
 return`<svg viewBox="0 0 180 190" style="width:100%;max-height:230px" role="img" aria-label="Targets ${e.m}">${body(0)}${both('Chest',24,32,15,20,0)}${both('Biceps',8,44,12,30,0)}${P('Core',28,54,24,38)}${both('Quads',24,96,15,45,0)}${both('',26,143,11,35,0)}${body(96)}${P('Back',120,30,32,62)}${both('Triceps',8,44,12,30,96)}${both('Glutes',25,93,15,18,96)}${both('Hamstrings',25,113,14,32,96)}${both('Calves',26,147,11,32,96)}<g fill="#94a3b8" font-size="10" text-anchor="middle"><text x="40" y="189">Front</text><text x="136" y="189">Back</text></g></svg>`}
@@ -195,9 +200,9 @@ const j=await res.json();if(!res.ok)throw Error(j.error?.message||res.status);co
 const useCoach=()=>startList('Coach workout',D.coach.ex.map(x=>mk({n:x.name,m:LIB[x.name].m,s:Math.min(6,+x.sets||3)})));
 const coachView=()=>{const c=D.coach;return`<div class="c"><p class="m">Gemini reads your last 28 days of workouts and suggests what to train next. That history is sent to Google.</p><button class="w p" onclick="coach()">${busy?'Thinking…':'Suggest my next workout'}</button></div>${c?`<div class="c"><p class="m">From ${esc(c.d)}</p><p>${esc(c.summary)}</p>${c.ex.map(x=>`<button class="w" style="text-align:left" onclick="guide('${x.name}')">${x.name}: ${+x.sets||3} × ${esc(x.reps)}<br><span class="m">${esc(x.why)}</span></button>`).join('')}<button class="w p" onclick="useCoach()">Start this workout</button></div>`:''}`};
 const base=V.workout;
-V.workout=()=>{if(D.active)return base();const h=`<h1>Workout</h1>${seg([['start','Start'],['lib','Exercises'],['coach','Coach']],sub,'sub')}`;
+V.workout=()=>{if(D.active)return base();const h=`<h1>Train</h1>${seg([['start','Start'],['lib','Exercises'],['coach','Coach']],sub,'sub')}`;
 if(sub=='lib')return h+finder();if(sub=='coach')return h+coachView();
-return h+`<h3>Home workouts</h3>${TPL.map(([n,x],i)=>`<div class="c f"><span>${n}<br><span class="m">${x.split(';').length} exercises, 3 sets each</span></span><button class="x p" onclick="tpl(${i})">Start</button></div>`).join('')}<h3>My routines</h3>`+base().replace('<h1>Workout</h1>','')};
+return h+`<h3>Home workouts</h3>${TPL.map(([n,x],i)=>`<div class="c f"><span>${n}<br><span class="m">${x.split(';').length} exercises, 3 sets each</span></span><button class="x p" onclick="tpl(${i})">Start</button></div>`).join('')}<h3>My routines</h3>`+base().replace('<h1>Train</h1>','')};
 const baseToday=V.today;
 V.today=()=>baseToday().replace('<h1>Today</h1>',`<h1>Today</h1><div class="f"><button class="p" onclick="tab='workout';render()">${D.active?'Resume workout':'Start a workout'}</button><button onclick="tab='food';render()">Log a meal</button></div>`);
 
@@ -221,9 +226,142 @@ const j=await r.json();if(r.ok)return{ok:true,status:r.status,model:m,json:async
 catch(e){why=e.name=='AbortError'?'Timed out after 30 seconds':'Could not reach Google ('+e.message+')'}finally{clearTimeout(t)}}
 throw Error(why)}
 async function testKey(){if(!D.set.key)return toast('Paste your API key first.');const o=$('test');o.textContent='Testing…';
-try{const r=await gem({contents:[{parts:[{text:'Reply OK'}]}]});o.textContent='✅ Key works, using '+r.model}catch(e){o.textContent='❌ '+e.message}}
+try{const r=await gem({contents:[{parts:[{text:'Reply OK'}]}]});o.textContent='Passed: Key works, using '+r.model}catch(e){o.textContent='Failed: '+e.message}}
 const baseSet=V.settings;
 V.settings=()=>baseSet()+'<div class="c"><button class="w p" onclick="testKey()">Test API key</button><p id="test" class="m" role="status"></p></div>';
 (()=>{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#0b1324';x.fillRect(0,0,180,180);x.font='100px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('🏋️',90,96);const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL();document.head.append(l)})();
-render();
+/* Storage: IndexedDB for data, localStorage for key and tiny prefs */
+let idb=null,locked=false,more='chat',asking=false,useCtx=localStorage.getItem('recomp.ctx')!='0';
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const store=mode=>idb.transaction('kv',mode).objectStore('kv');
+const clean=()=>({...D,set:{...D.set,key:''}});
+const merge=(d,key)=>({...DEF,...d,set:{...DEF.set,...d.set,key}});
+save=()=>{if(locked)return toast('Not saved. Close and reopen the app.');try{localStorage.setItem('recomp.key',D.set.key)}catch(e){}
+if(!idb)return legacySave();try{const t=idb.transaction('kv','readwrite');t.objectStore('kv').put(clean(),'main');t.onabort=()=>toast('Could not save: storage may be full.')}catch(e){toast('Could not save. Reopen the app.')}};
+async function boot(){let key='';try{key=localStorage.getItem('recomp.key')||D.set.key}catch(e){}
+try{const o=indexedDB.open('recomp',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');idb=await req(o)}catch(e){idb=null}
+if(idb)try{const m=await req(store('readonly').get('main'));D=merge(m||D,key);
+if(!localStorage.getItem('recomp.v2')){D.set.model='gemini-3.8-flash';localStorage.setItem('recomp.v2','1')}
+await req(store('readwrite').put(clean(),'main'));localStorage.setItem('recomp.key',key);localStorage.removeItem(KEY);
+const k='snap-'+day();if(!await req(store('readonly').getKey(k)))await req(store('readwrite').put(clean(),k));
+const old=(await snaps()).slice(14);for(const x of old)store('readwrite').delete(x);navigator.storage?.persist?.()}
+catch(e){locked=true;toast('Storage error. Your data was not changed; reopen the app.')}
+render()}
+const snaps=async()=>(await req(store('readonly').getAllKeys())).filter(k=>k.startsWith('snap-')).sort().reverse();
+async function showSnaps(){if(!idb)return toast('Snapshots are unavailable here.');const a=await snaps();sheet('<h3>Daily snapshots</h3><p class="m">Saved on this phone when you first open the app each day.</p>'+a.map(k=>`<button class="w" onclick="useSnap('${k}')">Restore ${k.slice(5)}</button>`).join(''))}
+async function useSnap(k){if(!confirm('Replace current data with this snapshot?'))return;D=merge(await req(store('readonly').get(k)),D.set.key);save();shut();render()}
+/* Coach chat */
+const context=()=>JSON.stringify({units:U(),targets:{calories:D.set.cal,protein:D.set.pro},food:Array.from({length:14},(_,i)=>({d:day(-i),...totals(day(-i))})).filter(x=>x.cal),body:Object.entries(D.body).sort().slice(-14),workouts:D.logs.slice(-10).map(l=>({d:l.d,ex:l.ex.map(e=>[e.n,e.sets.map(s=>[s.w||0,s.r,s.rir])])}))});
+async function ask(q){q=(q||$('ask').value).trim();if(!q||asking)return;if(!D.set.key){more='set';render();return toast('Add your Gemini API key first.')}
+D.chat=D.chat||[];D.chat.push({role:'user',text:q});asking=true;render();
+try{const r=await gem({systemInstruction:{parts:[{text:'You are a concise, encouraging strength and nutrition coach. Plain text, under 150 words. Offer suggestions, not medical advice; refer pain or health concerns to a professional. Today is '+day()+'.'+(useCtx?' The user data: '+context():' No user data is shared.')}]},contents:D.chat.slice(-8).map(m=>({role:m.role,parts:[{text:m.text}]}))});
+const j=await r.json(),text=j.candidates[0].content.parts.map(p=>p.text||'').join('').replace(/\*\*/g,'');D.chat.push({role:'model',text});D.chat=D.chat.slice(-30)}catch(e){D.chat.pop();toast('Coach: '+e.message)}
+asking=false;save();render()}
+V.coach=()=>{const h='<h1>Coach</h1>'+seg([['chat','Chat'],['set','Settings']],more,'more');
+if(more=='set')return h+V.settings().replace('<h1>Settings</h1>','')+'<button class="w" onclick="showSnaps()">Daily snapshots</button>';
+return h+`<label class="f"><span>Share my recent logs with Gemini</span><input type="checkbox" style="flex:0 0 24px" ${useCtx?'checked':''} onchange="useCtx=this.checked;localStorage.setItem('recomp.ctx',useCtx?1:0)"></label>
+${(D.chat||[]).map(m=>`<div class="c" style="white-space:pre-wrap;${m.role=='user'?'margin-left:32px;background:#0a3a66':'margin-right:16px'}">${esc(m.text)}</div>`).join('')||['How was my training this week?','How can I hit my protein target today?','What should I train next?'].map(q=>`<button class="w" onclick="ask('${q}')">${q}</button>`).join('')}
+${asking?'<p class="m">Thinking…</p>':''}<div class="f"><input id="ask" placeholder="Ask your coach" onkeydown="if(event.key=='Enter')ask()"><button class="x p" onclick="ask()">Send</button></div>${D.chat?.length?'<button class="w" onclick="D.chat=[];save();render()">Clear chat</button>':''}`};
+const ICON={today:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',workout:'<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>',food:'<path d="M7 3v18M4 3v5a3 3 0 006 0V3M18 21V3c-3 2-4 6-3 10h3"/>',progress:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',coach:'<path d="M4 5h16v11H10l-5 4v-4H4z"/>'};
+/* Food history */
+let fv='today',hd=day(),ym=day().slice(0,7),fq='';
+const nice=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const baseFood=V.food;
+V.food=()=>{const h='<h1>Fuel</h1>'+seg([['today','Today'],['hist','History']],fv,'fv');return fv=='today'?h+baseFood().replace('<h1>Fuel</h1>',''):h+histView()};
+function histView(){const[y,m]=ym.split('-').map(Number),n=new Date(y,m,0).getDate(),pad=(new Date(y,m-1,1).getDay()+6)%7,by={};D.food.forEach(f=>by[f.d]=(by[f.d]||0)+f.cal);
+const ds=Array.from({length:n},(_,i)=>ym+'-'+String(i+1).padStart(2,'0')),lg=ds.filter(d=>d in by),mean=k=>lg.length?Math.round(lg.reduce((s,d)=>s+totals(d)[k],0)/lg.length):0,t=totals(hd),w=avg(7),mo=avg(30);
+return`<div class="c"><div class="f"><button class="x" aria-label="Previous month" onclick="move(-1)">‹</button><b style="text-align:center">${new Date(y,m-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="x" aria-label="Next month" onclick="move(1)">›</button></div>
+<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center">${[...'MTWTFSS'].map(x=>`<span class="m">${x}</span>`).join('')}${'<span></span>'.repeat(pad)}${ds.map((d,i)=>`<button class="${d==hd?'p':''}" style="padding:4px 0;font-size:14px" onclick="hd='${d}';render()">${i+1}<br><span style="font-size:10px;opacity:.7">${d in by?Math.round(by[d]):'·'}</span></button>`).join('')}</div>
+<label style="margin-top:10px">Jump to any date<input type="date" value="${hd}" onchange="if(this.value){hd=this.value;ym=hd.slice(0,7);render()}"></label></div>
+<div class="c"><h3>${nice(hd)}</h3><p><b>${Math.round(t.cal)} kcal</b><br><span class="m">Protein ${Math.round(t.pro)} g, carbs ${Math.round(t.c)} g, fat ${Math.round(t.f)} g</span></p>
+${D.food.map((f,i)=>f.d!=hd?'':`<button class="w" style="text-align:left" onclick="editM(${i})">${thumb(f)}${esc(f.s)}<br><span class="m">${f.cal} kcal, P ${f.pro} g, C ${f.c} g, F ${f.f} g</span></button>`).join('')||'<p class="m">Nothing logged.</p>'}
+<button class="w p" onclick="editM(-1)">Add a meal to this day</button>${hd!=day()&&by[hd]!==undefined?'<button class="w" onclick="copyDay()">Copy this day to today</button>':''}</div>
+<div class="c"><h3>Averages per logged day</h3><p>This month: ${mean('cal')} kcal, ${mean('pro')} g protein (${lg.length} days)<br>Previous 7 days: ${w.cal} kcal, ${w.pro} g<br>Previous 30 days: ${mo.cal} kcal, ${mo.pro} g</p><p class="m">${Object.keys(by).length} days logged in total.</p></div>
+<div class="c"><h3>Find a past meal</h3><input placeholder="Search, e.g. chicken" value="${esc(fq)}" oninput="fq=this.value;$('hits').innerHTML=hits()" style="margin-bottom:8px"><div id="hits">${hits()}</div></div><button class="w" onclick="csv()">Export food history (CSV)</button>`}
+function hits(){const q=fq.trim().toLowerCase();if(!q)return'';return D.food.map((f,i)=>[f,i]).filter(([f])=>f.s.toLowerCase().includes(q)).sort((a,b)=>b[0].d.localeCompare(a[0].d)).slice(0,40).map(([f,i])=>`<button class="w" style="text-align:left" onclick="editM(${i})">${esc(f.s)}<br><span class="m">${nice(f.d)}, ${f.cal} kcal, ${f.pro} g protein</span></button>`).join('')||'<p class="m">No matches.</p>'}
+function move(k){const[y,m]=ym.split('-').map(Number);ym=new Date(y,m-1+k,15).toLocaleDateString('en-CA').slice(0,7);render()}
+function editM(i){const f=D.food[i]||{d:hd,s:'',cal:'',pro:'',c:'',f:''};sheet(`<h3>${i<0?'Add':'Edit'} meal</h3><label>Meal<input id="es" value="${esc(f.s)}"></label><label>Date<input id="ed" type="date" value="${f.d}"></label><div class="g">${[['cal','Calories'],['pro','Protein g'],['c','Carbs g'],['f','Fat g']].map(([k,n])=>`<label>${n}<input id="e_${k}" type="number" inputmode="decimal" value="${f[k]}"></label>`).join('')}</div><button class="w p" onclick="saveM(${i})">Save</button>${i<0?'':`<button class="w" onclick="saveM(-1,1)">Log again today</button><button class="w" onclick="if(confirm('Delete this meal?')){D.food.splice(${i},1);save();shut();render()}">Delete</button>`}`)}
+function saveM(i,today){const g=k=>+num($('e_'+k).value)||0,f={d:today?day():$('ed').value||hd,s:$('es').value.trim()||'Meal',cal:g('cal'),pro:g('pro'),c:g('c'),f:g('f')};if(!f.cal&&!f.pro)return toast('Enter calories or protein.');if(i<0)D.food.push(f);else D.food[i]={...D.food[i],...f};save();shut();render();toast('Saved to '+nice(f.d))}
+function copyDay(){D.food.push(...D.food.filter(f=>f.d==hd).map(f=>({...f,d:day()})));save();render();toast('Copied to today')}
+async function csv(){const text='date,meal,calories,protein,carbs,fat\n'+D.food.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(f=>[f.d,'"'+f.s.replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")+'"',f.cal,f.pro,f.c,f.f].join()).join('\n'),name=`food-${day()}.csv`,file=new File([text],name,{type:'text/csv'});
+if(navigator.canShare?.({files:[file]}))return navigator.share({files:[file]}).catch(()=>{});const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click()}
+/* Train: warm-ups, supersets, swaps, generator, volume map */
+async function askJSON(text){const r=await gem({contents:[{parts:[{text}]}],generationConfig:{responseMimeType:'application/json'}});const j=await r.json();return JSON.parse(j.candidates[0].content.parts.map(p=>p.text||'').join(''))}
+const baseCard=card;
+card=(e,i)=>baseCard(e,i).replace(/<\/div>$/,`<div class="f"><button onclick="warm(${i})">Warm-up</button><button class="${e.ss?'p':''}" onclick="D.active.ex[${i}].ss=!D.active.ex[${i}].ss;save();render()">Superset ↓</button><button onclick="swap(${i})">Swap</button></div></div>`);
+function warm(i){const e=D.active.ex[i],work=e.sets.find(s=>s.t!='W'&&s.w>0),w=work?work.w:last(e.n)?.sets.find(s=>s.t!='W')?.w;if(!w)return toast('Enter a working weight first.');const st=U()=='kg'?2.5:5;
+e.sets=[...[[.4,8],[.6,5],[.8,3]].map(([p,r])=>({...blank(),t:'W',w:Math.round(w*p/st)*st,r})),...e.sets.filter(s=>s.t!='W'||s.done)];save();render()}
+function swap(i){const e=D.active.ex[i];sheet(`<h3>Swap ${esc(e.n)}</h3>${Object.values(LIB).filter(x=>x.m==e.m&&x.n!=e.n).map(x=>`<button class="w" onclick="doSwap(${i},'${x.n}')">${x.n}</button>`).join('')}<label>Why swap? (busy machine, sore joint)<input id="why"></label><button class="w p" onclick="aiSwap(${i},this)">Ask AI</button><div id="alt"></div><p class="m">For pain that persists, see a physiotherapist or doctor.</p>`)}
+async function aiSwap(i,b){if(!D.set.key)return toast('Add your Gemini API key first.');const e=D.active.ex[i];b.disabled=true;b.textContent='Thinking…';
+try{const o=await askJSON(`Suggest up to 3 replacements for ${e.n} (${e.m}). Reason: ${$('why').value||'none'}. Choose only from: ${Object.keys(LIB).join(', ')}. JSON only: {"options":[{"name":string,"why":string}]}`);$('alt').innerHTML=o.options.filter(x=>LIB[x.name]).map(x=>`<button class="w" onclick="doSwap(${i},'${x.name}')">${x.name}<br><span class="m">${esc(x.why)}</span></button>`).join('')||'<p class="m">No suggestions.</p>'}catch(x){toast('Swap failed: '+x.message)}b.disabled=false;b.textContent='Ask AI'}
+function doSwap(i,n){const a=D.active.ex,e=a[i],x={...mk({n,m:LIB[n].m,s:e.sets.length||3}),ss:e.ss};if(e.sets.some(s=>s.done))a.splice(i+1,0,x);else a[i]=x;save();shut();render()}
+async function gen(b){const goal=$('goal').value.trim();if(!goal)return toast('Describe your goal first.');if(!D.set.key)return toast('Add your Gemini API key first.');b.disabled=true;b.textContent='Building…';
+try{const o=await askJSON(`Create one workout routine for: ${goal}. Choose exercise names only from: ${Object.keys(LIB).join(', ')}. JSON only: {"name":string,"exercises":[{"name":string,"sets":number}]}`);const ex=o.exercises.filter(x=>LIB[x.name]).map(x=>({n:x.name,m:LIB[x.name].m,s:Math.min(6,+x.sets||3)}));if(!ex.length)throw Error('Try rewording.');D.routines.push({name:String(o.name||'AI routine'),ex});save();render();toast('Saved under My routines')}catch(x){toast('Generator failed: '+x.message);b.disabled=false;b.textContent='Generate routine'}}
+function heat(){const n={};D.logs.filter(l=>l.d>day(-7)).forEach(l=>l.ex.forEach(e=>n[e.m]=(n[e.m]||0)+e.sets.filter(s=>s.t!='W').length));return`<div class="c"><h3>Muscles trained, last 7 days</h3>${map({m:'recent sets',a:[]},m=>!n[m]?'#334155':n[m]<6?'#1d5f86':'#38bdf8')}<p class="m">Grey: none. Dark blue: 1–5 sets. Bright: 6 or more.</p></div>`}
+const baseTrain=V.workout;
+V.workout=()=>baseTrain()+(!D.active&&sub=='start'?heat()+`<div class="c"><h3>AI routine generator</h3><textarea id="goal" rows="2" placeholder="30-minute pull day, dumbbells only" style="margin-bottom:8px"></textarea><button class="w p" onclick="gen(this)">Generate routine</button></div>`:'');
+
+/* Fuel: photos, barcode, text parser */
+let pending=null,note='';
+const fill=o=>{if(!$('fs'))return;$('fs').value=o.summary||'';['cal','pro','c','f'].forEach((k,i)=>$('f_'+k).value=Math.round(+o[['calories','protein','carbs','fats'][i]]||0))};
+const SHAPE='Reply with JSON only: {"calories":number,"protein":number,"carbs":number,"fats":number,"summary":string}. Macros in grams.';
+scan=async inp=>{const file=inp.files[0];inp.value='';if(!file)return;try{const url=URL.createObjectURL(file),img=new Image();img.src=url;await img.decode();const k=Math.min(1,600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);pending=c.toDataURL('image/jpeg',.6);note='';render();analyze()}catch(e){toast('Could not read that photo.')}};
+async function analyze(){if(!pending)return;if(!D.set.key)return toast('Add your Gemini API key in Coach, Settings.');$('msg').textContent='Analyzing…';
+try{const r=await gem({contents:[{parts:[{text:`Estimate the whole meal in this photo. ${SHAPE}${note?' Correction from the user, which takes priority: '+note:''}`},{inline_data:{mime_type:'image/jpeg',data:pending.split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json'}}),j=await r.json();fill(JSON.parse(j.candidates[0].content.parts.map(p=>p.text||'').join('')));if($('msg'))$('msg').textContent='Estimate ready. Check it, then log.'}catch(e){if($('msg'))$('msg').textContent='Scan failed: '+e.message}}
+const baseLog=logFood;
+logFood=()=>{const n=D.food.length,p=pending;pending=null;baseLog();if(D.food.length==n){pending=p;return}if(p&&idb){const id=String(Date.now());store('readwrite').put(p,'photo-'+id);D.food[n].img=id;save()}render()};
+async function parseText(b){const t=$('words').value.trim();if(!t)return toast('Type or dictate what you ate.');if(!D.set.key)return toast('Add your Gemini API key first.');b.disabled=true;
+try{fill(await askJSON(`Estimate total nutrition for: ${t}. Assume typical portions and name them in the summary. ${SHAPE}`));toast('Check the numbers, then log.')}catch(e){toast('Could not estimate: '+e.message)}b.disabled=false}
+async function ideas(b){if(!D.set.key)return toast('Add your Gemini API key first.');const t=totals(day());b.disabled=true;
+try{const o=await askJSON(`Suggest 4 high-protein foods or swaps. Remaining today: ${Math.round(D.set.cal-t.cal)} kcal, ${Math.round(D.set.pro-t.pro)} g protein. Eaten: ${D.food.filter(f=>f.d==day()).map(f=>f.s).join('; ')||'nothing'}. JSON only: {"ideas":[string]}`);$('ideas').innerHTML=o.ideas.map(x=>`<p>${esc(x)}</p>`).join('')}catch(e){toast('No ideas: '+e.message)}b.disabled=false}
+let cam=null;
+const baseShut=shut;
+shut=()=>{const c=cam;cam=null;if(c)c.stop().catch(()=>{});baseShut()};
+function barcode(){sheet('<h3>Scan barcode</h3><div id="reader"></div><p id="bm" class="m">Starting camera…</p><div class="f"><input id="code" inputmode="numeric" placeholder="Or type the barcode"><button class="x p" onclick="lookup($(\'code\').value)">Find</button></div><div id="prod"></div>');
+const go=()=>{if(!$('reader'))return;const c=new Html5Qrcode('reader');c.start({facingMode:'environment'},{fps:10,qrbox:{width:240,height:140}},code=>{if(cam!==c)return;cam=null;c.stop().catch(()=>{});lookup(code)}).then(()=>{if($('sheet').style.display=='none'||!$('reader'))return c.stop();cam=c;$('bm').textContent='Point at the barcode.'}).catch(()=>$('bm').textContent='Camera unavailable. Type the number instead.')};
+if(window.Html5Qrcode)return go();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';s.onload=go;s.onerror=()=>$('bm').textContent='Scanner needs internet. Type the number instead.';document.head.append(s)}
+async function lookup(code){code=String(code).replace(/\D/g,'');if(!code)return;const out=$('prod');out.innerHTML='<p class="m">Looking up…</p>';
+try{const j=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands,serving_quantity,nutriments`).then(r=>r.json()),p=j.product;if(!p?.nutriments||p.nutriments['energy-kcal_100g']===undefined)return out.innerHTML='<p>Not found or missing calories. Enter it by hand.</p>';
+window.prodData=p;out.innerHTML=`<p><b>${esc(p.product_name||'Product')}</b><br><span class="m">${esc(p.brands||'')} · ${Math.round(p.nutriments['energy-kcal_100g'])} kcal per 100 g or ml</span></p><label>Amount eaten (g or ml)<input id="amt" type="number" inputmode="decimal" value="${+p.serving_quantity||100}"></label><button class="w p" onclick="useProd()">Use this</button>`}catch(e){out.innerHTML='<p>Lookup failed. Check your connection.</p>'}}
+function useProd(){const p=window.prodData,g=num($('amt').value),v=k=>(+p.nutriments[k]||0)*g/100;shut();pending=null;render();fill({summary:`${p.product_name||'Product'} (${g} g)`,calories:v('energy-kcal_100g'),protein:v('proteins_100g'),carbs:v('carbohydrates_100g'),fats:v('fat_100g')});toast('Check the numbers, then tap Log meal.')}
+const thumb=(f,sz=56)=>f.img?`<img data-p="${f.img}" alt="" style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:10px;display:block;flex:0 0 auto">`:'';
+const prevFood=V.food;
+V.food=()=>{let h=prevFood();if(fv=='today')h=h.replace('<div class="c"><label>Meal<input id="fs">',`${pending?`<div class="c"><img src="${pending}" alt="Your meal" style="width:100%;border-radius:12px"><textarea rows="2" placeholder="Correct the AI, e.g. 200 g rice, cooked in butter" oninput="note=this.value" style="margin:8px 0">${esc(note)}</textarea><div class="f"><button class="p" onclick="analyze()">Re-analyze</button><button onclick="pending=null;render()">Remove photo</button></div></div>`:''}<button class="w" onclick="barcode()">Scan barcode</button><div class="c"><textarea id="words" rows="2" placeholder="Two eggs, sourdough, latte (keyboard mic works)" style="margin-bottom:8px"></textarea><button class="w p" onclick="parseText(this)">Estimate from text</button><button class="w" onclick="ideas(this)">High-protein ideas for today</button><div id="ideas"></div></div>$&`);
+else{const ph=D.food.filter(f=>f.img).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,12);if(ph.length)h+=`<div class="c"><h3>Recent meal photos</h3><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${ph.map(f=>`<button style="padding:0" aria-label="${esc(f.s)}" onclick="hd='${f.d}';ym=hd.slice(0,7);render();scrollTo(0,0)">${thumb(f,70)}</button>`).join('')}</div></div>`}return h};
+const photoKeys=async()=>(await req(store('readonly').getAllKeys())).filter(k=>k.startsWith('photo-'));
+async function hydrate(){if(!idb)return;for(const im of document.querySelectorAll('img[data-p]')){const v=await req(store('readonly').get('photo-'+im.dataset.p));if(v)im.src=v;else im.remove()}
+const m=$('meter');if(m){const k=await photoKeys();let size=0;for(const x of k)size+=(await req(store('readonly').get(x))).length;m.textContent=`${k.length} meal photos, about ${(size/1048576).toFixed(1)} MB`}}
+const baseRender=render;
+render=()=>{baseRender();hydrate().catch(()=>{})};
+async function dropPhotos(){if(!idb||!confirm('Delete all meal photos? Meal entries stay.'))return;for(const k of await photoKeys())store('readwrite').delete(k);D.food.forEach(f=>delete f.img);save();render()}
+const prevSet=V.settings;
+V.settings=()=>prevSet()+'<div class="c"><h3>Photo storage</h3><p id="meter" class="m">Unavailable</p><button class="w" onclick="dropPhotos()">Delete all photos</button></div>';
+backup=async()=>{const photos={};if(idb)for(const k of await photoKeys())photos[k]=await req(store('readonly').get(k));const name=`recomp-${day()}.json`,file=new File([JSON.stringify({...clean(),photos})],name,{type:'application/json'});
+if(navigator.canShare?.({files:[file]}))return navigator.share({files:[file]}).catch(()=>{});const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click()};
+restore=async inp=>{try{const{photos={},...j}=JSON.parse(await inp.files[0].text());if(!j.set||!j.body||![j.food,j.logs,j.routines].every(Array.isArray))throw 0;if(!confirm('Replace all data on this device with this backup?'))return;if(idb)for(const[k,v]of Object.entries(photos))if(k.startsWith('photo-')&&String(v).startsWith('data:image/'))store('readwrite').put(v,k);j.food.forEach(f=>{if(f.img&&!/^\d+$/.test(f.img))delete f.img});D=merge(j,D.set.key);save();render();toast('Backup imported.')}catch(e){toast('That file is not a valid backup.')}};
+
+/* Today and Progress: rings, readiness, AI brief, volume, review */
+Object.assign(DEF.set,{carb:220,fat:70});D.set.carb??=220;D.set.fat??=70;
+function rings(){const t=totals(day());return`<div class="c" style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center">${[['kcal',t.cal,D.set.cal,'#ff375f'],['protein',t.pro,D.set.pro,'#30d158'],['carbs',t.c,D.set.carb,'#0a84ff'],['fat',t.f,D.set.fat,'#ff9f0a']].map(([n,v,g,col])=>`<div><svg viewBox="0 0 36 36" style="width:100%;max-width:76px" aria-hidden="true"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#2c2c2e" stroke-width="3.5"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${Math.min(100,v/g*100||0)} 100" transform="rotate(-90 18 18)"/></svg><div><b>${Math.round(v)}</b></div><div class="m">of ${g} ${n}</div></div>`).join('')}</div>`}
+function ready(){const b=D.body[day()]||{},days=new Set(D.logs.filter(l=>l.d>day(-7)).map(l=>l.d)).size,w=trend('w'),old=w.filter(x=>x.d<=day(-7)).pop(),now=w[w.length-1],p=avg(7).pro;
+const msg=!b.sleep&&!b.energy?'Add sleep and energy for a readiness note.':(b.sleep&&b.sleep<6)||(b.energy&&b.energy<=2)?'Recovery looks low. Consider fewer sets or an easier day.':'No recovery flags. Train as planned if you feel well.';
+return`<div class="c"><h3>Readiness</h3><p>${msg}</p><p class="m">${days} training days in 7. ${p?`Protein average ${p} of ${D.set.pro} g. `:''}${old&&now!=old?`Weight trend ${now.t>old.t?'+':''}${r1(now.t-old.t)} ${U()} since ${old.d.slice(5)}.`:''}</p><div class="f"><input id="sl" type="number" inputmode="decimal" placeholder="Sleep hours" value="${b.sleep||''}"><select id="en" aria-label="Energy"><option value="">Energy 1–5</option>${opts([1,2,3,4,5],b.energy||'x')}</select><button class="x p" onclick="D.body[day()]={...D.body[day()],sleep:num($('sl').value),energy:num($('en').value)};save();render()">Save</button></div></div>`}
+const summary=()=>JSON.stringify({units:U(),targets:{kcal:D.set.cal,protein:D.set.pro},food:Array.from({length:28},(_,i)=>{const t=totals(day(-i-1));return[day(-i-1),Math.round(t.cal),Math.round(t.pro)]}).filter(x=>x[1]),body:Object.entries(D.body).filter(([d])=>d>day(-28)).sort(),workouts:D.logs.filter(l=>l.d>day(-28)).map(l=>[l.d,l.ex.map(e=>[e.n,e.sets.map(s=>[s.w||0,s.r,s.rir])])])});
+let working='';
+async function insight(kind){if(!D.set.key)return toast('Add your Gemini API key in Coach, Settings.');if(working)return;working=kind;render();
+const ask=kind=='brief'?'Give a brief for today in at most 3 short bullet lines: flag any stall, protein gap or recovery dip.':'Review the 2 to 4 week trends. Say what is progressing or stalled, then propose specific calorie and training volume changes to consider. Under 180 words.';
+try{const r=await gem({contents:[{parts:[{text:`You are a body recomposition coach. ${ask} Plain text. These are suggestions, not medical advice. If data is too thin, say so. Today ${day()}. Data: ${summary()}`}]}]}),j=await r.json();D[kind]={d:day(),t:j.candidates[0].content.parts.map(p=>p.text||'').join('').replace(/\*\*/g,'')};save()}catch(e){toast('Could not refresh: '+e.message)}working='';render()}
+const aiCard=(kind,title,label)=>`<div class="c"><h3>${title}</h3>${D[kind]?`<p style="white-space:pre-wrap">${esc(D[kind].t)}</p><p class="m">From ${esc(D[kind].d)}. Suggestions to review, not medical advice.</p>`:'<p class="m">Sends your last 28 days of logs to Google Gemini.</p>'}<button class="w p" onclick="insight('${kind}')">${working==kind?'Thinking…':label}</button></div>`;
+const prevToday=V.today;
+V.today=()=>prevToday().replace('<div class="g">',rings()+ready()+aiCard('brief','Daily brief','Refresh brief')+'<div class="c"><h3>Weight: trend and scale</h3><canvas id="tw"></canvas></div>$&');
+const prevProg=V.progress;
+V.progress=()=>prevProg()+`<div class="c"><h3>Volume per session (${U()} × reps)</h3><p class="m">${esc(sel||'No exercise logged yet')}. Change it in the strength chart. Bodyweight sets count reps only.</p><canvas id="c4"></canvas></div><div class="c"><h3>Weekly working sets, last 8 weeks</h3><canvas id="c5"></canvas></div>`+aiCard('review','Plateau and recomp review','Review my trends');
+function extra(){if(!window.Chart)return;const add=(id,type,labels,datasets)=>$(id)&&charts.push(new Chart($(id),{type,data:{labels,datasets},options:{spanGaps:true}}));
+if(tab=='today'){const w=trend('w').slice(-30);add('tw','line',w.map(x=>x.d.slice(5)),[{label:'Scale',data:w.map(x=>x.v),borderColor:'#8e8e93',pointRadius:2},{label:'Trend',data:w.map(x=>r1(x.t)),borderColor:'#0a84ff',pointRadius:0}])}
+if(tab=='progress'){const h=D.logs.map(l=>({d:l.d.slice(5),v:l.ex.filter(e=>e.n==sel).flatMap(e=>e.sets).filter(s=>s.t!='W').reduce((a,s)=>a+(+s.w||1)*s.r,0)})).filter(x=>x.v);add('c4','bar',h.map(x=>x.d),[{label:'Volume',data:h.map(x=>Math.round(x.v)),backgroundColor:'#30d158'}]);
+const wk=[7,6,5,4,3,2,1,0];add('c5','bar',wk.map(i=>i?i+'w ago':'Last 7d'),[{label:'Sets',data:wk.map(i=>D.logs.filter(l=>l.d>day(-7*i-7)&&l.d<=day(-7*i)).flatMap(l=>l.ex).flatMap(e=>e.sets).filter(s=>s.t!='W').length),backgroundColor:'#0a84ff'}])}}
+const lastRender=render;
+render=()=>{lastRender();extra()};
+
+boot();
 </script></body></html>
