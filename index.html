@@ -88,6 +88,10 @@ body.kp-open{padding-bottom:420px}body.kp-open #mini{display:none!important}body
 [data-theme=light] #nav button.on{color:#007aff}
 html{background:#000}html[data-theme=light]{background:#f2f2f7}
 [data-theme=light] body::before{background:#f2f2f7}
+[data-sort]>[data-i]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lift{transform:scale(1.03);box-shadow:0 8px 24px #0008;outline:2px solid #0a84ff}
+.seg{gap:2px;background:#1c1c1e;border-radius:12px;padding:3px}.seg>button{height:36px;min-height:36px;padding:0 2px;font-size:13px;white-space:nowrap;background:none;border-radius:9px}.seg>button.p{background:#0a84ff}
+[data-theme=light] .seg{background:#e5e5ea}[data-theme=light] .seg>button{background:none}[data-theme=light] .seg>button.p{background:#007aff}
 </style></head><body>
 <main id="app"></main>
 <div id="toast" role="status"></div><div id="timer"></div><div id="sheet"></div><nav id="nav"></nav>
@@ -134,7 +138,8 @@ return`<h1>${esc(a.name)}</h1><button class="w" onclick="plates()">Plate calcula
 <button class="w p" onclick="finish()">Finish workout</button><button class="w" onclick="if(confirm('Discard this workout?')){D.active=null;stopT();save();render()}">Discard</button>`},
 
 food(){const t=totals(day());return`<h1>Fuel</h1><div class="c"><div class="n">${Math.round(t.cal)} kcal</div><div class="m">Protein ${Math.round(t.pro)} g, carbs ${Math.round(t.c)} g, fat ${Math.round(t.f)} g</div></div>
-<label class="btn w p" style="color:#06213a">Snap food photo<input type="file" accept="image/*" capture="environment" hidden onchange="scan(this)"></label><p id="msg" class="m">Photos are sent to Google Gemini for analysis. Check the estimate before logging.</p>
+<label class="btn w p" style="color:#06213a">Snap food photo<input type="file" accept="image/*" capture="environment" hidden onchange="scan(this)"></label>
+<label class="btn w">Upload from Photos<input type="file" accept="image/*" hidden onchange="scan(this)"></label><p id="msg" class="m">Photos are sent to Google Gemini for analysis. Check the estimate before logging.</p>
 <div class="c"><label>Meal<input id="fs"></label><div class="g">${[['cal','Calories'],['pro','Protein g'],['c','Carbs g'],['f','Fat g']].map(([k,n])=>`<label>${n}<input id="f_${k}" type="number" inputmode="decimal"></label>`).join('')}</div><button class="w p" onclick="logFood()">Log meal</button><button class="w" onclick="repeat()">Quick repeat yesterday's meals</button></div>
 ${D.food.map((f,i)=>f.d!=day()?'':`<div class="c f">${thumb(f)}<span>${esc(f.s)}<br><span class="m">${f.cal} kcal, ${f.pro} g protein</span></span><button class="x" onclick="D.food.splice(${i},1);save();render()">Delete</button></div>`).join('')}`},
 
@@ -240,7 +245,7 @@ return`<svg viewBox="0 0 180 190" style="width:100%;max-height:230px" role="img"
 function guide(n){const e=LIB[n];sheet(`<h3>${n}</h3><div id="demo" data-n="${n}" style="display:grid"><p class="m">Loading photos…</p></div>${map(e)}<p><b>Targets:</b> ${e.m}${e.a.length?`<br><span class="m">Also works: ${e.a.join(', ')}</span>`:''}</p><ol>${e.s.map(s=>`<li>${s}</li>`).join('')}</ol><p class="m">${e.x?'Avoid: '+e.x.toLowerCase()+'. ':''}Stop if you feel sharp pain.</p><a class="btn w" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(n+' proper form')}">▶ Watch form videos</a><button class="w p" onclick="addLib('${n}')">${D.active?'Add to workout':'Start workout with this'}</button>`);showDemo(n)}
 function addLib(n){D.active=D.active||{name:'Workout',ex:[]};const e=LIB[n];D.active.ex.push(mk({n,m:e.m,s:3}));save();shut();tab='workout';render();toast(n+' added')}
 let libList=()=>{const q=($('q')?.value||'').toLowerCase();return Object.values(LIB).filter(e=>(!kit||e.k.includes(kit))&&(e.n+e.m).toLowerCase().includes(q)).map(e=>`<button class="w" style="text-align:left" onclick="guide('${e.n}')">${e.n}<br><span class="m">${e.m} · ${e.k=='B'?'Bodyweight':e.k=='D'?'Dumbbell':e.k=='BD'?'Bodyweight or dumbbell':'Gym'}</span></button>`).join('')||'<p class="m">No matches.</p>'};
-const seg=(a,v,set)=>`<div class="f">${a.map(([k,n])=>`<button class="${k==v?'p':''}" onclick="${set}='${k}';render()">${n}</button>`).join('')}</div>`;
+const seg=(a,v,set)=>`<div class="f seg">${a.map(([k,n])=>`<button class="${k==v?'p':''}" onclick="${set}='${k}';render()">${n}</button>`).join('')}</div>`;
 let finder=()=>`${seg([['','All'],['B','Bodyweight'],['D','Dumbbell'],['G','Gym']],kit,'kit')}<input id="q" placeholder="Search name or muscle" oninput="$('ls').innerHTML=libList()" style="margin-bottom:8px"><div id="ls">${libList()}</div>`;
 function picker(){const k=kit;sheet(`<h3>Add exercise</h3><input id="q" placeholder="Search name or muscle" oninput="$('ls').innerHTML=libList()" style="margin-bottom:8px"><p class="m">Tap one to see its form, then add it.</p><div id="ls"></div><h3>Or make your own</h3><div class="f"><input id="xn" placeholder="Name"><select id="xm">${opts(MUS)}</select><button class="x p" onclick="addEx();shut()">Add</button></div>`);$('ls').innerHTML=libList()}
 function startList(name,items){if(D.active&&!confirm('Replace the workout in progress?'))return;D.active={name,ex:items};save();render();scrollTo(0,0)}
@@ -379,7 +384,7 @@ window.prodData=p;out.innerHTML=`<p><b>${esc(p.product_name||'Product')}</b><br>
 function useProd(){const p=window.prodData,g=num($('amt').value),v=k=>(+p.nutriments[k]||0)*g/100;shut();pending=null;render();fill({summary:`${p.product_name||'Product'} (${g} g)`,calories:v('energy-kcal_100g'),protein:v('proteins_100g'),carbs:v('carbohydrates_100g'),fats:v('fat_100g')});toast('Check the numbers, then tap Log meal.')}
 const thumb=(f,sz=56)=>f.img?`<img data-p="${f.img}" alt="" style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:10px;display:block;flex:0 0 auto">`:'';
 const prevFood=V.food;
-V.food=()=>{let h=prevFood();if(fv=='today')h=h.replace('<div class="c"><label>Meal<input id="fs">',`${pending?`<div class="c"><img src="${pending}" alt="Your meal" style="width:100%;border-radius:12px"><textarea rows="2" placeholder="Correct the AI, e.g. 200 g rice, cooked in butter" oninput="note=this.value" style="margin:8px 0">${esc(note)}</textarea><div class="f"><button class="p" onclick="analyze()">Re-analyze</button><button onclick="pending=null;render()">Remove photo</button></div></div>`:''}<button class="w" onclick="barcode()">Scan barcode</button><div class="c"><textarea id="words" rows="2" placeholder="Two eggs, sourdough, latte (keyboard mic works)" style="margin-bottom:8px"></textarea><button class="w p" onclick="parseText(this)">Estimate from text</button><button class="w" onclick="ideas(this)">High-protein ideas for today</button><div id="ideas"></div></div>$&`);
+V.food=()=>{let h=prevFood();if(fv=='today')h=h.replace('<div class="c"><label>Meal<input id="fs">',`${pending?`<div class="c"><img src="${pending}" alt="Your meal" style="width:100%;border-radius:12px"><textarea rows="2" placeholder="Correct the AI, e.g. 200 g rice, cooked in butter" oninput="note=this.value" style="margin:8px 0">${esc(note)}</textarea><label>Date eaten<input type="date" max="${day()}" value="${pdate||day()}" onchange="pdate=this.value"></label><div class="f"><button class="p" onclick="analyze()">Re-analyze</button><button onclick="pending=null;render()">Remove photo</button></div></div>`:''}<button class="w" onclick="barcode()">Scan barcode</button><div class="c"><textarea id="words" rows="2" placeholder="Two eggs, sourdough, latte (keyboard mic works)" style="margin-bottom:8px"></textarea><button class="w p" onclick="parseText(this)">Estimate from text</button><button class="w" onclick="ideas(this)">High-protein ideas for today</button><div id="ideas"></div></div>$&`);
 else{const ph=D.food.filter(f=>f.img).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,12);if(ph.length)h+=`<div class="c"><h3>Recent meal photos</h3><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${ph.map(f=>`<button style="padding:0" aria-label="${esc(f.s)}" onclick="hd='${f.d}';ym=hd.slice(0,7);render();scrollTo(0,0)">${thumb(f,70)}</button>`).join('')}</div></div>`}return h};
 const photoKeys=async()=>(await req(store('readonly').getAllKeys())).filter(k=>k.startsWith('photo-'));
 async function hydrate(){if(!idb)return;for(const im of document.querySelectorAll('img[data-p]')){const v=await req(store('readonly').get('photo-'+im.dataset.p));if(v)im.src=v;else im.remove()}
@@ -502,7 +507,7 @@ const box=(id,t,h=200)=>`<div class="c"><h3>${t}</h3><div style="height:${h}px;p
 /* full-screen drill-downs, repainted whenever data or timeframe changes */
 const baseSheet=sheet;
 sheet=h=>{view=null;dc.forEach(c=>c.destroy());dc=[];$('sheet').className='';baseSheet(h)};
-function paint(){if(!view)return;const fn=view,v=fn(),y=$('sheet').scrollTop;sheet(`<button class="w" onclick="shut()">‹ Dashboard</button>${v.h}`);view=fn;$('sheet').className='full';$('sheet').scrollTop=y;(v.c||[]).forEach(c=>plot(dc,c));hydrate().catch(()=>{})}
+function paint(){if(!view)return;const fn=view,v=fn(),y=$('sheet').scrollTop;sheet(`<button class="w" onclick="shut()">‹ Back</button>${v.h}`);view=fn;$('sheet').className='full';$('sheet').scrollTop=y;(v.c||[]).forEach(c=>plot(dc,c));hydrate().catch(()=>{})}
 const drill=fn=>{view=fn;$('sheet').scrollTop=0;paint()};
 const shutBefore=shut;shut=()=>{view=null;dc.forEach(c=>c.destroy());dc=[];$('sheet').className='';shutBefore()};
 function prMap(){const best={},out={};D.logs.slice().sort((a,b)=>a.d.localeCompare(b.d)||a.id-b.id).forEach(l=>l.ex.forEach(e=>{const t=Math.max(0,...e.sets.filter(s=>s.t!='W').map(e1));if(best[e.n]&&t>best[e.n])(out[l.id]=out[l.id]||[]).push(e.n);best[e.n]=Math.max(best[e.n]||0,t)}));return out}
@@ -701,12 +706,58 @@ applyTheme();
 
 /* STEP 6: Settings has its own screen, opened from the gear on Today */
 const coachOld=V.coach;
-V.coach=()=>{more='chat';return coachOld().replace(/<div class="f"><button[^>]*more='chat'[\s\S]*?<\/div>/,'')};
+V.coach=()=>{more='chat';return coachOld().replace(/<div class="f seg"><button[^>]*more='chat'[\s\S]*?<\/div>/,'')};
 const settingsOld=V.settings;
 V.settings=()=>`<button onclick="tab='today';render();scrollTo(0,0)">‹ Today</button>`+settingsOld()+'<button class="w" onclick="showSnaps()">Daily snapshots</button>';
 const openSettings=()=>{tab='settings';render();scrollTo(0,0)};
 const todayOld=V.today;
 V.today=()=>todayOld().replace('<h1>Today</h1>',`<div class="f"><h1 style="margin:0">Today</h1><button class="x" aria-label="Settings" onclick="openSettings()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></button></div>`);
+
+/* STEP 7: tap-to-build routines, Explore tab, hold to reorder */
+let draft=null;
+const allTpl=()=>[...TPL.map(([name,x])=>({name,ex:x.split(';').map(n=>({n,m:LIB[n].m,s:3}))})),...DEF.routines.map(r=>({...r,name:'Gym '+r.name}))];
+const names3=r=>r.ex.map(e=>esc(e.n)).join(', ');
+const trainTabs=()=>seg([['start','Routines'],['tpl','Explore'],['lib','Exercises'],['coach','Coach']],sub,'sub');
+const trainOld=V.workout;
+V.workout=()=>{const a=D.active;if(a&&!a.min)return trainOld();
+if(sub=='lib'||sub=='coach')return trainOld().replace(/<div class="f seg"><button[^>]*sub='start'[\s\S]*?<\/div>/,trainTabs);
+const head='<h1>Train</h1>'+trainTabs();
+if(sub=='tpl')return head+'<p class="m">Ready-made routines. Add one to make it yours, then edit it however you like.</p>'+allTpl().map((r,i)=>`<div class="c"><h3>${r.name}</h3><p class="m">${names3(r)}</p><div class="f"><button class="p" onclick="addTpl(${i})">Add to mine</button><button onclick="startTpl(${i})">Start once</button></div></div>`).join('');
+return head+`<button class="w p" onclick="start()">Start empty workout</button><button class="w" onclick="editR(-1)">＋ New routine</button>${D.routines.length>1?'<p class="m">Hold a routine, then drag to reorder.</p>':''}
+<div data-sort="routines">${D.routines.map((r,i)=>`<div class="c" data-i="${i}"><h3>${esc(r.name)}</h3><p class="m">${names3(r)}</p><div class="f"><button class="p" onclick="start(${i})">Start</button><button onclick="editR(${i})">Edit</button><button onclick="copyR(${i})">Copy</button><button onclick="delR(${i})">Delete</button></div></div>`).join('')||'<p class="m">No routines yet. Build one or add from Explore.</p>'}</div>
+<button class="w" onclick="plates()">Plate calculator</button>${heat()}<div class="c"><h3>AI routine generator</h3><textarea id="goal" rows="2" placeholder="30-minute pull day, dumbbells only" style="margin-bottom:8px"></textarea><button class="w p" onclick="gen(this)">Generate routine</button></div>`};
+function addTpl(i){const r=allTpl()[i];D.routines.push(JSON.parse(JSON.stringify(r)));save();toast(r.name+' added to My routines')}
+function startTpl(i){const r=allTpl()[i];startList(r.name,r.ex.map(mk))}
+function copyR(i){const r=JSON.parse(JSON.stringify(D.routines[i]));r.name+=' copy';D.routines.splice(i+1,0,r);save();render()}
+function delR(i){if(!confirm('Delete '+D.routines[i].name+'?'))return;D.routines.splice(i,1);save();render()}
+/* builder */
+editR=i=>{const r=D.routines[i];draft={i,name:r?r.name:'',ex:r?r.ex.map(e=>({...e})):[],pick:!r,mf:''};drill(builder)};
+const builder=()=>draft.pick?{h:`<h1>Add exercises</h1><input id="bq" placeholder="Search" oninput="$('pk').innerHTML=pickRows()" style="margin-bottom:8px"><select aria-label="Muscle" onchange="draft.mf=this.value;$('pk').innerHTML=pickRows()" style="margin-bottom:8px"><option value="">All muscles</option>${opts(MUS,draft.mf)}</select><div id="pk">${pickRows()}</div><button class="w p" style="position:sticky;bottom:8px" onclick="draft.pick=false;$('sheet').scrollTop=0;paint()">Done</button>`}
+:{h:`<h1>${draft.i<0?'New':'Edit'} routine</h1><input placeholder="Routine name" value="${esc(draft.name)}" oninput="draft.name=this.value" style="margin-bottom:10px"><div data-sort="draft">${draft.ex.map((e,i)=>`<div class="c" data-i="${i}"><div class="f"><b>☰ ${esc(e.n)}</b><button class="x" aria-label="Remove" onclick="draft.ex.splice(${i},1);paint()">✕</button></div><div class="f" style="margin:0"><button onclick="setsBy(${i},-1)">−</button><span style="text-align:center">${e.s} sets</span><button onclick="setsBy(${i},1)">＋</button></div></div>`).join('')}</div><p class="m">Hold an exercise, then drag to reorder.</p><button class="w" onclick="draft.pick=true;paint()">＋ Add exercises</button><button class="w p" onclick="saveDraft()">Save routine</button>`};
+function pickRows(){const q=($('bq')?.value||'').toLowerCase(),have=new Set(draft.ex.map(e=>e.n));const list=Object.values(LIB).filter(e=>(!draft.mf||e.m==draft.mf)&&e.n.toLowerCase().includes(q)).sort((a,b)=>have.has(b.n)-have.has(a.n));
+return list.slice(0,50).map(e=>`<button class="w ${have.has(e.n)?'p':''}" style="text-align:left" data-n="${esc(e.n)}" onclick="pickEx(this)">${have.has(e.n)?'✓ ':''}${esc(e.n)} · ${e.m}</button>`).join('')+(list.length>50?'<p class="m">Search to see more.</p>':'')}
+function pickEx(b){const n=b.dataset.n,at=draft.ex.findIndex(e=>e.n==n);if(at<0)draft.ex.push({n,m:LIB[n].m,s:3});else draft.ex.splice(at,1);b.classList.toggle('p',at<0);b.textContent=(at<0?'✓ ':'')+n+' · '+LIB[n].m}
+function setsBy(i,d){draft.ex[i].s=Math.max(1,Math.min(12,draft.ex[i].s+d));paint()}
+function saveDraft(){if(!draft.ex.length)return toast('Add at least one exercise.');const r={name:draft.name.trim()||'My routine',ex:draft.ex};D.routines[draft.i<0?D.routines.length:draft.i]=r;save();shut();sub='start';render();toast('Routine saved')}
+/* hold to reorder */
+let drag=null,noClick=0;
+document.addEventListener('touchstart',ev=>{const item=ev.target.closest?.('[data-sort]>[data-i]');if(!item||ev.target.closest('button,input,select'))return;const t=ev.touches[0];drag={item,x:t.clientX,y:t.clientY,on:false};drag.timer=setTimeout(()=>{drag.on=true;item.classList.add('lift')},350)},{passive:true});
+document.addEventListener('touchmove',ev=>{if(!drag)return;const t=ev.touches[0];if(!drag.on){if(Math.hypot(t.clientX-drag.x,t.clientY-drag.y)>8){clearTimeout(drag.timer);drag=null}return}
+ev.preventDefault();const over=document.elementFromPoint(t.clientX,t.clientY)?.closest('[data-i]');if(over&&over!==drag.item&&over.parentNode===drag.item.parentNode){const down=drag.item.compareDocumentPosition(over)&4;over.parentNode.insertBefore(drag.item,down?over.nextSibling:over)}
+const sc=$('sheet').style.display=='block'?$('sheet'):window;if(t.clientY<90)sc.scrollBy(0,-12);else if(t.clientY>innerHeight-110)sc.scrollBy(0,12)},{passive:false});
+function drop(){if(!drag)return;clearTimeout(drag.timer);const{item,on}=drag;drag=null;if(!on)return;noClick=Date.now()+400;item.classList.remove('lift');const box=item.parentNode,order=[...box.children].map(c=>+c.dataset.i);
+if(box.dataset.sort=='draft'){draft.ex=order.map(i=>draft.ex[i]);paint()}else{D.routines=order.map(i=>D.routines[i]);save();render()}}
+document.addEventListener('touchend',drop);document.addEventListener('touchcancel',drop);
+document.addEventListener('click',ev=>{if(Date.now()<noClick){ev.stopPropagation();ev.preventDefault()}},true);
+
+/* STEP 8: recent workouts on Train, photo upload with a chosen date */
+const trainNow=V.workout;
+V.workout=()=>{let h=trainNow();if((!D.active||D.active.min)&&sub=='start'&&D.logs.length){const pr=prMap();h+='<h3>Recent workouts</h3>'+D.logs.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id).slice(0,5).map(l=>woCard(l,pr)).join('')+`<button class="w" onclick="tab='dash';render();scrollTo(0,0)">See all on Dashboard</button>`}return h};
+let pdate='';
+const scanNow=scan;
+scan=inp=>{pdate='';return scanNow(inp)};
+const logNow=logFood;
+logFood=()=>{const n=D.food.length,d=pending?pdate:'';logNow();if(D.food.length==n)return;pdate='';if(d&&d!=day()){D.food[n].d=d;save();render();toast('Logged to '+nice(d)+'. See Fuel, History.')}};
 
 boot().then(()=>loadCatalog());
 </script></body></html>
